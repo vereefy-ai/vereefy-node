@@ -57,7 +57,7 @@ const VALID_PURPOSE_CODES = new Set<string>([
 
 function validatePurpose(purpose: string): void {
   if (!VALID_PURPOSE_CODES.has(purpose)) {
-    throw new VereefyValidationError(
+    throw new VerefyValidationError(
       `Ungültiger purpose-Wert: "${purpose}". ` +
       `Zulässige Werte: ${[...VALID_PURPOSE_CODES].sort().join(", ")}`
     );
