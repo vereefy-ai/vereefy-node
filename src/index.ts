@@ -1,12 +1,12 @@
 /**
- * VEREEFY Node.js SDK v1.0
+ * VEREEFY Node.js SDK v1.1
  *
  * Verwendung:
  *   import { Verefy, Hasher } from "@vereefy/sdk";
  *   const v = new Verefy({ apiKey: "vfy_..." });
  *   const nachweis = await v.logInteraction({
  *     provider: "openai", modelName: "gpt-4o",
- *     purpose: "Kundenberatung Retail-Banking",
+ *     purpose: "CREDIT_SCORING",   // PurposeCode-Wert — Freitext wird mit 400 abgelehnt
  *     sector: "financial_services",
  *     inputContent: nachrichten,
  *     outputContent: antwort,
@@ -15,8 +15,54 @@
 
 import { createHash } from "node:crypto";
 
-export const SDK_VERSION = "1.0.1";
+export const SDK_VERSION = "1.1.0";
 const DEFAULT_API_URL = "https://api.vereefy.ai";
+
+// ── PurposeCode ───────────────────────────────────────────────────────────────
+// Kanonische Menge gültiger purpose-Werte.
+// Muss mit PurposeCode-Enum im API-Repo synchron gehalten werden (CI-Check).
+export type PurposeCode =
+  | "VULNERABILITY_EXPLOITATION"
+  | "VULNERABILITY_EXPLOITATION_PARTIAL"
+  | "SUBLIMINAL_MANIPULATION"
+  | "SOCIAL_SCORING"
+  | "REALTIME_BIOMETRIC_PUBLIC"
+  | "EMOTION_WORKPLACE_EDUCATION"
+  | "PREDICTIVE_POLICING"
+  | "BIOMETRIC_SCRAPING"
+  | "NCII_CSAM"
+  | "BIOMETRIC_IDENTIFICATION_1N"
+  | "BIOMETRIC_CATEGORISATION"
+  | "EMOTION_RECOGNITION"
+  | "CREDIT_SCORING"
+  | "INSURANCE_PRICING"
+  | "FRAUD_DETECTION_FINANCIAL"
+  | "RECRUITMENT_PERFORMANCE"
+  | "OCR_DOCUMENT_SCAN"
+  | "SPAM_CONTENT_FILTER"
+  | "LOCATION_BUSINESS_INTELLIGENCE"
+  | "PREDICTIVE_MAINTENANCE"
+  | "OTHER";
+
+const VALID_PURPOSE_CODES = new Set<string>([
+  "VULNERABILITY_EXPLOITATION", "VULNERABILITY_EXPLOITATION_PARTIAL",
+  "SUBLIMINAL_MANIPULATION", "SOCIAL_SCORING", "REALTIME_BIOMETRIC_PUBLIC",
+  "EMOTION_WORKPLACE_EDUCATION", "PREDICTIVE_POLICING", "BIOMETRIC_SCRAPING",
+  "NCII_CSAM", "BIOMETRIC_IDENTIFICATION_1N", "BIOMETRIC_CATEGORISATION",
+  "EMOTION_RECOGNITION", "CREDIT_SCORING", "INSURANCE_PRICING",
+  "FRAUD_DETECTION_FINANCIAL", "RECRUITMENT_PERFORMANCE", "OCR_DOCUMENT_SCAN",
+  "SPAM_CONTENT_FILTER", "LOCATION_BUSINESS_INTELLIGENCE",
+  "PREDICTIVE_MAINTENANCE", "OTHER",
+]);
+
+function validatePurpose(purpose: string): void {
+  if (!VALID_PURPOSE_CODES.has(purpose)) {
+    throw new VereefyValidationError(
+      `Ungültiger purpose-Wert: "${purpose}". ` +
+      `Zulässige Werte: ${[...VALID_PURPOSE_CODES].sort().join(", ")}`
+    );
+  }
+}
 
 // ── Typen ─────────────────────────────────────────────────────────────────
 
@@ -39,7 +85,7 @@ export interface ComplianceEvidence {
 export interface LogInteractionOptions {
   provider: string;
   modelName: string;
-  purpose: string;
+  purpose: PurposeCode | string;
   sector: string;
   /** Pass raw content OR a pre-computed hash — never both. */
   inputContent?: unknown;
@@ -227,6 +273,7 @@ export class Verefy {
   }
 
   async logInteraction(opts: LogInteractionOptions): Promise<ComplianceEvidence> {
+    validatePurpose(opts.purpose);
     let inputHash: string;
     if (opts.inputContent !== undefined) {
       inputHash = Hasher.canonicalHash(opts.inputContent);
