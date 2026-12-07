@@ -20,7 +20,7 @@ const v = new Verefy({ apiKey: "vfy_..." });
 const nachweis = await v.logInteraction({
   provider:     "openai",
   modelName:    "gpt-4o",
-  purpose:      "Kundenberatung Retail-Banking",
+  purpose:      "CREDIT_SCORING",   // PurposeCode-Wert — Freitext wird mit 400 abgelehnt
   sector:       "financial_services",
   inputContent: messages,    // wird lokal gehasht — verlässt nie Ihre Umgebung
   outputContent: antwort,
